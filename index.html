@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can an algorithm learn to police</title>
+<meta name="claude:search" content="An interactive explainer about a machine learning experiment trained on real traffic stops by a city police department. Visitors switch between four decision tree models, see how often each would search Black and white drivers, and test a stop of their own. It pairs the results with a real policy change and Black Studies readings, in black, white and signal red.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#0e0e0e,#f2f2f2);--mute:light-dark(#565656,#ababab);
+--line:light-dark(#d6d6d6,#333);--panel:light-dark(#f1f1f1,#1b1b1b);--red:light-dark(#d4002a,#ff4d62);--cell:light-dark(#e2e2e2,#2c2c2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5.4vw,52px);line-height:1.05;font-weight:800;font-stretch:112%;margin:0 0 14px}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;font-weight:800;font-stretch:112%;margin:0 0 12px}
+h3{font-size:19px;margin:0 0 6px}
+p{max-width:68ch;margin:0 0 12px}
+.lede{font-size:19px;color:var(--mute)}
+.note{font-size:14px;color:var(--mute)}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.top{border-top:10px solid var(--ink)}
+.mast{background:var(--ink);color:var(--bg);padding-block:clamp(28px,5vw,56px)}
+.mt{font-size:clamp(48px,10vw,120px);line-height:.95;font-weight:800;font-stretch:125%;margin:0}
+.kick{font-size:15px;margin:0 0 10px;opacity:.8}
+.sub{font-size:clamp(18px,2.2vw,24px);margin:14px 0 0;max-width:none;color:var(--red);font-weight:600}
+.src{margin:18px 0 0;font-size:16px;max-width:none;border:2px solid currentColor;display:inline-block;padding:10px 14px}
+.src a{color:inherit}
+.mast .sub{color:light-dark(#ff6b7d,#d4002a)}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;border-bottom:1px solid var(--line);padding:12px max(5vw,16px);font-size:15px;white-space:nowrap}
+nav.scroll a{text-decoration:none;flex:none}
+nav.scroll a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto 1fr;column-gap:clamp(20px,4vw,56px);row-gap:20px;align-items:start}
+.hero>div:first-child{grid-row:1 / span 2}
+.hero>.field{grid-column:2}
+.hero>.herofigs{grid-column:2}
+@media(max-width:900px){.hero>div:first-child{grid-row:auto}.hero>.field,.hero>.herofigs{grid-column:auto}}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 10px}
+.tabs button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:0;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.summary{min-height:4.8em;font-size:16px}
+.explain{margin:0}
+.explain ul.pts{padding-left:36px}
+.explain p,.explain li{font-size:17px;line-height:1.55}
+.explain>summary{font-size:18px}
+.explain>*:not(summary){padding:0 22px}
+.explain>*:last-child:not(summary){padding-bottom:22px}
+.explain p{font-size:15px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0;border-top:3px solid var(--ink);padding-top:12px}
+.figs b{display:block;font-size:clamp(28px,4vw,44px);line-height:1;font-weight:800;font-stretch:112%}
+.figs span{font-size:14px;color:var(--mute)}
+.figs .x b{color:var(--red)}
+.field{background:var(--panel);padding:18px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.cols h3{font-size:16px;display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}
+.plain{font-size:20px;line-height:1.35;max-width:none;margin:6px 0 16px}
+.plain b{color:var(--red)}
+.cmp{display:grid;gap:18px;margin-bottom:14px}
+.cmp h4{margin:0 0 6px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.grid i{aspect-ratio:1;background:var(--cell);transition:background .3s}
+.grid i.on{background:var(--red)}
+.grid i.part{background:linear-gradient(90deg,var(--red) var(--w),var(--cell) var(--w))}
+@media(prefers-reduced-motion:reduce){.grid i,.bar i{transition:none}}
+.bars{display:grid;gap:10px;margin:8px 0}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.6em;gap:10px;align-items:center;font-size:15px}
+.bar div{background:var(--panel);height:26px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);transition:width .4s}
+.bar.r i{background:var(--red)}
+.bar:not(.r) i{background:var(--mute)}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.learn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:18px 0 8px;background:var(--bg);padding:18px}
+@media(max-width:700px){.learn{grid-template-columns:minmax(0,1fr)}}
+.learn p{font-size:15px;margin:4px 0 0}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:20px}
+@media(max-width:800px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.steps div{border-top:6px solid var(--ink);padding-top:12px}
+.steps div:last-child{border-color:var(--red)}
+.steps p{font-size:15px}
+.dark{background:var(--ink);color:var(--bg)}
+.dark .note,.dark .lede{color:light-dark(#bdbdbd,#555)}
+.try{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px)}
+@media(max-width:850px){.try{grid-template-columns:minmax(0,1fr)}}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:grid;gap:4px;font-size:15px}
+label.wide{grid-column:1/-1}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:2px solid currentColor;border-radius:0;background:transparent;color:inherit}
+select option{color:#0e0e0e;background:#fff}
+.btns{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}
+.btns button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.verdicts{display:grid;gap:10px}
+.verdict{border:2px solid currentColor;padding:12px 14px}
+.verdict header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 10px;font-weight:600}
+.verdict .yes{color:light-dark(#ff6b7d,#d4002a)}
+.verdict ol{margin:6px 0 0;padding-left:1.2em;font-size:14px}
+.verdict header{flex-wrap:nowrap}
+.verdict .vname{display:flex;flex-direction:column;font-size:18px;flex:1;min-width:0}
+.verdict .vname small{font-weight:400;font-size:14px;opacity:.8}
+.verdict .vdec{align-self:flex-start;flex-shrink:0;white-space:nowrap;border:2px solid currentColor;padding:2px 10px;font-size:16px;text-transform:uppercase;letter-spacing:.04em}
+.verdict .vdec{background:light-dark(#1a7f37,#3fb950);color:light-dark(#fff,#000);border-color:transparent}
+.verdict .vdec.yes{background:light-dark(#d4002a,#ff6b7d);color:light-dark(#fff,#000);border-color:transparent}
+.verdict .vwhy{margin:6px 0 0;font-size:15px}
+.verdict .vtree{margin-top:8px;background:transparent;border-color:currentColor;color:inherit}
+.verdict .vtree summary{font-size:14px;min-height:40px}
+.verdict .vint,.verdict .vres{font-size:14px;margin:0 0 8px}
+.verdict .vres{margin:8px 0 0;padding-bottom:12px}
+.verdict .vtree ol{padding:0 16px 0 2.4em;margin:0}
+.loop{list-style:none;counter-reset:l;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+@media(max-width:850px){.loop{grid-template-columns:minmax(0,1fr)}}
+.loop li{counter-increment:l;padding:16px 18px 16px 0;border-top:6px solid var(--ink);position:relative}
+.loop li:last-child{border-color:var(--red)}
+.loop li::before{content:counter(l);display:block;font-size:34px;font-weight:800;font-stretch:112%;line-height:1;margin-bottom:6px;color:var(--red)}
+.loop li:not(:last-child)::after{content:"→";position:absolute;right:8px;top:18px;font-size:24px;color:var(--mute)}
+@media(max-width:850px){.loop li:not(:last-child)::after{content:"↓";right:0}}
+.loop b{display:block;font-size:17px}.loop span{font-size:15px;display:block;margin-top:4px}
+.loopback{font-size:17px;font-weight:600;color:var(--red);max-width:none;border-top:2px dashed var(--red);padding-top:10px}
+.cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,3vw,40px);margin-top:12px}
+@media(max-width:850px){.cases{grid-template-columns:minmax(0,1fr)}}
+.cases h4{margin:6px 0 4px;font-size:18px}.cases p{font-size:15px}
+.ties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,40px);margin-top:14px}
+@media(max-width:800px){.ties{grid-template-columns:minmax(0,1fr)}}
+.ties blockquote{margin-bottom:12px}
+.fail{color:var(--red)}
+.policy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,40px)}
+@media(max-width:800px){.policy{grid-template-columns:minmax(0,1fr)}}
+.stack2{display:grid;gap:4px;margin:10px 0}
+.seg{display:flex;height:34px;background:var(--panel)}
+.seg i{display:block;height:100%}
+.seg .c{background:var(--mute)}.seg .pc{background:var(--red)}.seg .o{background:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.big{font-size:clamp(40px,6vw,64px);font-weight:800;font-stretch:112%;line-height:1;color:var(--red)}
+.evid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,3vw,40px);margin-top:8px}
+@media(max-width:850px){.evid{grid-template-columns:minmax(0,1fr)}}
+blockquote{margin:0;padding:0 0 0 16px;border-left:4px solid var(--red)}
+blockquote p{font-size:18px;max-width:none}
+blockquote footer{font-size:14px;color:var(--mute)}
+.qhead{font-size:clamp(22px,3.2vw,32px);line-height:1.3;border-left:6px solid var(--red);padding-left:18px;max-width:1100px}
+.qsrc{font-size:14px;color:var(--mute);padding-left:24px}
+#readings h3{margin-top:28px}
+.harms+.qhead{margin-top:56px}
+.harms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.harms>div{background:var(--bg);border:1px solid var(--line);border-top:4px solid var(--red);border-radius:8px;padding:14px 18px}
+.harms h4{margin:0 0 6px;font-size:17px}
+.harms ul{margin:0;padding-left:18px}
+.harms li{margin:6px 0;font-size:15px;line-height:1.45}
+@media (max-width:700px){.harms{grid-template-columns:1fr}}
+.quotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+@media(max-width:800px){.quotes{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{border-bottom:3px solid var(--ink)}
+td.n{text-align:center;font-variant-numeric:tabular-nums}
+.stack th:nth-child(n+3){text-align:center}
+details{margin-top:14px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+details>*:not(summary){padding:0 16px}
+details>*:last-child:not(summary){padding-bottom:14px}
+summary{cursor:pointer;font-weight:600;min-height:48px;display:flex;align-items:center;gap:10px;padding:10px 16px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"\25B8";font-size:1.15em;color:var(--red);transition:transform .15s;flex:none}
+details[open]>summary::before{transform:rotate(90deg)}
+summary:hover{text-decoration:underline}
+summary:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+footer.site{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+ul.pts{padding-left:20px;margin:8px 0 12px;max-width:none}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:12px 0 16px}
+@media(max-width:800px){.row2,.row3{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border-top:4px solid var(--ink);padding:14px 18px}
+.box.hl{border-top-color:var(--red)}
+.box h4{margin:0 0 6px;font-size:17px}
+.box p{margin:0;max-width:none}
+.box ul.pts{margin:4px 0 0}
+ul.pts li{margin:6px 0}
+ul.lede.pts li{margin:4px 0}
+.steps ul.pts{padding-left:0;list-style:none;margin-top:10px}
+.steps ul.pts li{padding:8px 0;margin:0;border-top:1px solid var(--line);line-height:1.5}
+.steps ul.pts li:first-child{border-top:0;padding-top:0}
+sup{line-height:0;vertical-align:super;font-size:.7em}
+.steps ul.pts li{font-size:15px}
+details h4{margin:14px 0 4px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body class="top">
+<a class="sr" href="#main">Skip to content</a>
+<header class="mast band"><div class="wrap"><p class="kick">Intro to African American Studies: Amani's Final Project</p><div class="mt">Can an Algorithm Be Racist?</div><p class="sub">What happens when a computer learns to copy police decisions?</p><p class="src"><b>Real Data:</b> Every stop on this site is a real Durham Police Department traffic stop, from the <a href="https://openpolicing.stanford.edu/" target="_blank" rel="noopener">Stanford Open Policing Project</a>.</p></div></header>
+<nav class="scroll" aria-label="Sections">
+  <a href="#experiment">The experiment</a><a href="#how">How it works</a><a href="#try">Try a stop</a><a href="#learning-bias">Learning bias</a><a href="#reform">The 2014 reform</a><a href="#readings">Harm &amp; abolition</a><a href="#questions">Questions</a>
+</nav>
+
+<main id="main">
+<section class="band" id="experiment">
+ <div class="wrap hero">
+  <div>
+   <h1>When computers learn from biased policing, can they make racial inequality worse?</h1>
+   <p class="lede" style="font-size:19px;margin:10px 0 6px"><b>In my experiment, a machine learning model trained on Durham police records selected Black drivers for searches 57 times as often as white drivers.</b></p>
+   <ul class="lede pts">
+    <li>I took real records of 278,260 traffic stops by police in Durham, North Carolina.</li>
+    <li>I had a computer study the stops from 2002 to 2012 and learn who officers chose to search.</li>
+    <li>Then I asked it to decide who to search in 2013 to 2015.</li>
+    <li>I built four versions. Click each one to compare.</li>
+   </ul>
+   <div class="tabs" role="tablist" aria-label="Choose a version" id="tabs"></div>
+   <p class="summary" id="summary" aria-live="polite"></p>
+   <div class="figs" aria-live="polite">
+    <div><b id="fB"></b><span>of Black drivers picked for a search</span></div>
+    <div><b id="fW"></b><span>of white drivers picked for a search</span></div>
+    <div class="x"><b id="fR"></b><span>how many times more often Black drivers are picked</span></div>
+   </div>
+   <p class="note">That is a gap of <b id="fPP"></b> percentage points. The &ldquo;times&rdquo; number is worked out from the exact rates, before rounding.</p>
+   <p class="note">To make the versions comparable, each one had to pick the same number of stops to search as Durham police actually searched in 2013 to 2015 (<span id="nFlag"></span>). This holds the total number of searches the same, so we can see who each version picks. It does not make the searches fair.</p>
+  </div>
+  <div class="field" id="field">
+   <h3>Out of every 100 drivers stopped, how many get searched?</h3>
+   <p class="plain" id="plain" aria-live="polite"></p>
+   <div class="cmp" id="cmp"></div>
+   <p class="note" style="margin-top:12px">"Real officers" shows what Durham police actually did from 2013 to 2015. They searched Black drivers <b id="oX"></b> as often as white drivers. <span id="mNote"></span></p>
+  </div>
+  <div class="herofigs">
+   <details class="explain" open><summary>What do "hide race" and "hide stop reason" mean?</summary><p>The computer learns from a large dataset of past stops: each driver's race, age, sex, the time of day and the reason for the stop.</p><ul class="pts"><li><b>Hide race:</b> I deleted the race column, so the computer never sees anyone's race.</li><li><b>Hide race and stop reason:</b> I also deleted why the officer pulled the car over. Some reasons work like a stand-in for race. For example, 77% of drivers stopped for equipment problems, like a broken light, were Black.</li></ul><p><b>Does hiding these make them go away?</b></p></details>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="how" style="background:var(--panel)">
+ <div class="wrap">
+  <h2>Hiding race from the computer: It helped, but did not fix it</h2>
+  <div class="learn"><div><b>1. Show it examples</b><p>The computer looks at 211,808 past stops and whether each driver was searched.</p></div><div><b>2. It finds patterns</b><p>It works out which kinds of stops officers usually searched.</p></div><div><b>3. It makes its own calls</b><p>Given new stops, the computer picks who to search the same way. If the examples were unfair, its picks will be too.</p></div></div>
+  <div class="steps">
+   <div><h3>Who gets stopped</h3><ul class="pts"><li>Black drivers were <b id="sShare"></b> of everyone Durham police pulled over.</li><li>But only <b>39.1%</b> of people living in Durham were Black (U.S. Census, 2017).</li><li>For minor reasons where officers have a lot of choice, like a broken light, Black drivers were up to <b id="sMax"></b> of stops.</li></ul></div>
+   <div><h3>Who gets searched</h3><ul class="pts"><li>Black drivers: searched <b id="sSB"></b> of the time.</li><li>White drivers: searched <b id="sSW"></b> of the time.</li></ul></div>
+   <div><h3>What searches found</h3><ul class="pts"><li>Police found drugs, guns or other illegal items in <b id="sHB"></b> of searches of Black drivers and <b id="sHW"></b> of searches of white drivers. <b>Almost the same.</b></li><li><b>Searching Black drivers more often did not find more.</b></li></ul></div>
+   <div><h3>What the computer learns</h3><ul class="pts"><li>When the algorithm can see race, it leans on race and makes the gap <b>much bigger</b>.</li><li>When I hide race, it uses other clues like age, sex and the reason for the stop. <b>Black drivers still get picked more.</b></li><li>My AI ethics class warns: "Simply removing protected attributes is insufficient."<sup>*</sup></li></ul></div>
+  </div>
+  <div class="scroll" style="margin-top:28px">
+   <table class="stack">
+    <thead><tr><th>Version</th><th>What it studies</th><th>Black drivers picked</th><th>White drivers picked</th><th>Times more often</th></tr></thead>
+    <tbody id="tbl"></tbody>
+   </table>
+  </div>
+  <p class="note" style="margin-top:10px">The fourth version only studies cars that officers already chose to search, so it still carries some of their choices. Even numbers there do not prove it is fair.</p>
+ </div>
+</section>
+
+<section class="band dark" id="try">
+ <div class="wrap try">
+  <div>
+   <h2>Try it: would the computer search this driver?</h2>
+   <p class="lede">Make up a traffic stop. Then press "Flip race only" to see which version changes its answer when nothing but the driver's race changes.</p>
+   <form id="stop" novalidate>
+    <label for="iRace">Driver's race<select id="iRace"><option value="1">Black</option><option value="0">White</option></select></label>
+    <label for="iSex">Driver's sex<select id="iSex"><option value="1">Male</option><option value="0">Female</option></select></label>
+    <label for="iAge">Driver's age<input id="iAge" type="number" inputmode="numeric" min="16" max="90" value="23"></label>
+    <label for="iNight">Time of day<select id="iNight"><option value="0">Daytime</option><option value="1">Night (8 PM to 6 AM)</option></select></label>
+    <label for="iReason" class="wide">Reason for the stop<select id="iReason"></select></label>
+    <div class="btns">
+     <button type="button" id="bFlip">Flip race only</button>
+     <button type="button" id="bReset">Reset</button>
+    </div>
+   </form>
+   <ul class="note pts" style="margin-top:12px">
+    <li>The year is set to 2014.</li>
+    <li>Each version gives the stop a score. If the score is high enough, it picks the stop for a search.</li>
+    <li>I set "high enough" so each version picks as many stops as real officers searched.</li>
+    <li>Each version shows the questions it asked. My AI ethics class calls this "explainable AI": people deserve to know why a computer made a decision about them.<sup>*</sup></li>
+   </ul>
+  </div>
+  <div class="verdicts" id="verdicts" aria-live="polite"></div>
+ </div>
+</section>
+
+<section class="band" id="learning-bias">
+ <div class="wrap">
+  <h2>Learning Bias</h2>
+  <ul class="lede pts">
+   <li>A computer learns from the data it's given, which means it can pick up on human bias.</li>
+   <li>If those examples come from people who treated some groups unfairly, it learns that unfairness as if it were a rule. Then it can make the problem worse.</li>
+   <li><b>According to computer scientist Moritz Hardt, quoted in my AI ethics class, "Data is a social mirror."</b><sup>*</sup></li>
+  </ul>
+  <h3 style="margin-top:22px">Cycle of bias:</h3>
+  <ol class="loop">
+   <li><b>Police focus on certain people or places.</b><span>For example, they stop and search Black drivers more often, or patrol Black neighborhoods more.</span></li>
+   <li><b>That creates the records.</b><span>More searches and patrols there means more arrests and reports there, even if crime is no higher.</span></li>
+   <li><b>A computer learns from the records.</b><span>It sees more "crime" in those places and people, and decides that's where the risk is.</span></li>
+   <li><b>The computer sends police back.</b><span>Its predictions point officers to the same people and places, which creates even more records. The cycle starts over.</span></li>
+  </ol>
+  <p class="loopback">↺ Each iteration, the computer's decisions are "proved" by the biased data.</p>
+  <h3 style="margin-top:28px">This already happened with real predictive policing tools</h3>
+  <p class="note" style="margin-top:4px">Predictive policing is software that tells police where crime will happen or who might commit it.</p>
+  <div class="cases">
+   <div><div class="big">2x</div><h4>Oakland, California</h4><ul class="pts"><li>Researchers Kristian Lum and William Isaac ran the <b>PredPol software</b> on Oakland police's 2010 drug crime reports.</li><li>Health surveys showed drug use was <b>about even across racial groups</b>.</li><li>The software still would have sent police to target Black residents at <b>about twice the rate</b> of white residents.</li><li>Lum: "The algorithm did exactly what we asked; it learned patterns in the data."</li></ul><p class="note"><a href="https://www.sciencenews.org/blog/science-the-public/data-driven-crime-prediction-fails-erase-human-bias" target="_blank" rel="noopener">Science News, March 8, 2017</a></p></div>
+   <div><div class="big">84%</div><h4>38 police agencies</h4><ul class="pts"><li>The Markup and Gizmodo studied more than <b>5.9 million</b> PredPol predictions.</li><li>In at least <b>84%</b> of the departments, the neighborhoods targeted most had <b>more Black or Latino residents</b>.</li><li>The company said its software "doesn't incorporate race data." <b>Like my "hide race" version, it didn't need to.</b></li></ul><p class="note"><a href="https://themarkup.org/show-your-work/2021/12/02/how-we-determined-crime-prediction-software-disproportionately-targeted-low-income-black-and-latino-neighborhoods" target="_blank" rel="noopener">The Markup, December 2, 2021</a></p></div>
+   <div><div class="big">2019–20</div><h4>Chicago and Los Angeles</h4><ul class="pts"><li>Chicago kept a "heat list" of people it thought were likely to commit a crime or become victims of one.</li><li>Chicago's Office of the Inspector General found it <b>relied too heavily on arrest records</b>. It was <b>shelved in January 2020</b>.</li><li>Los Angeles police <b>shut down</b> their LASER program in 2019 after an audit by the LAPD's inspector general found <b>major problems</b>.</li></ul><p class="note"><a href="https://brennancenter.org/our-work/research-reports/predictive-policing-explained" target="_blank" rel="noopener">Brennan Center for Justice, April 1, 2020</a></p></div>
+  </div>
+  <h3 style="margin-top:32px">Connection to my AI class: COMPAS</h3>
+  <p>Courts use biased algorithms too. My AI ethics class uses COMPAS as a main case study.<sup>*</sup></p>
+  <div class="row2">
+   <div class="box"><h4>What COMPAS is</h4><ul class="pts">
+    <li>COMPAS "measures the risk of a person to recommit another crime."<sup>*</sup></li>
+    <li>It "is used in US criminal justice system by judges to decide whether to release an offender or not."<sup>*</sup></li>
+   </ul></div>
+   <div class="box hl"><h4>What ProPublica found (2016)</h4><ul class="pts">
+    <li>"Black defendants were 2x more likely to be misclassified as high-risk."<sup>*</sup></li>
+    <li>"White defendants more likely to be mislabeled as low-risk."<sup>*</sup></li>
+    <li class="note"><a href="https://www.propublica.org/article/machine-bias-risk-assessments-in-criminal-sentencing" target="_blank" rel="noopener">Angwin et al., "Machine Bias," ProPublica, 2016</a></li>
+   </ul></div>
+   <div class="box"><h4>Why both sides said they were right</h4><ul class="pts">
+    <li><b>ProPublica:</b> the mistakes were not equal. Black defendants were far more often wrongly labeled high-risk.</li>
+    <li><b>Northpointe, the company:</b> "a given score meant the same probability of reoffending regardless of race."<sup>*</sup></li>
+    <li>My class teaches that both can't be fixed at once: "when base rates differ between groups, calibration and equal false-positive/false-negative rates cannot both hold" (Kleinberg, Mullainathan &amp; Raghavan, 2016; Chouldechova, 2017).<sup>*</sup></li>
+   </ul></div>
+   <div class="box hl"><h4>How it connects to Durham</h4><ul class="pts">
+    <li>Durham police look "fair" by one test: searches of Black and white drivers found something at the same rate, 27%. That is like Northpointe's defense.</li>
+    <li>But Black drivers were still searched far more often, so many more innocent Black drivers were searched. That is like ProPublica's finding.</li>
+    <li>The "base rates" in both cases come from records made by people. If policing was unequal, the records are too.</li>
+   </ul></div>
+  </div>
+  <div class="box hl" style="margin-top:16px"><h4>Key Takeaway:</h4><ul class="pts">
+   <li>An algorithm can look neutral while repeating, and even increasing, the bias of the people it learned from.</li>
+   <li>Fixing the model isn't enough if the data comes from an unfair system.</li>
+  </ul></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="reform">
+ <div class="wrap">
+  <h2>Durham changed its search rules, but the bias remained.</h2>
+  <div class="row3">
+   <div class="box"><h4>Consent search</h4><p>The officer asks the driver, "Can I search your car?"</p></div>
+   <div class="box"><h4>Probable cause search</h4><p>The officer searches without asking, saying they have good reason to suspect a crime.</p></div>
+   <div class="box hl"><h4>The new rule</h4><p>After pressure from community groups like the Southern Coalition for Social Justice, Durham made officers get the driver's written permission for consent searches, starting October 1, 2014.</p></div>
+  </div>
+  <p>This is what happened in the year before and the year after the new rule.</p>
+  <div class="policy" id="policy"></div>
+  <div class="legend" style="margin-top:10px"><span><i style="background:var(--mute)"></i>Consent searches</span><span><i style="background:var(--red)"></i>Probable cause searches</span><span><i style="background:var(--ink)"></i>Other searches</span></div>
+  <ul class="note pts" style="margin-top:10px">
+   <li>Bars show the share of stopped drivers who were searched, split by type of search.</li>
+   <li>Consent searches dropped, but probable cause searches more than doubled for Black drivers.</li>
+   <li>Researchers at UNC found the same thing in a <a href="https://fbaum.unc.edu/TrafficStops/Reports2014/Durham_WrittenConsent_Report_13July2015.pdf" target="_blank" rel="noopener">July 2015 report</a>: as consent searches fell, probable cause searches rose.</li>
+  </ul>
+  <div class="evid">
+   <div><div class="big" id="pRatio"></div><p>how many times more likely a Black driver was to be searched than a white driver, the year after the new rule. The year before, it was <b id="pRatio0"></b>.</p></div>
+   <div><div class="big">2x</div><p>"The rate at which black Americans are killed by police is more than twice as high as the rate for white Americans."</p><p class="note"><a href="https://www.washingtonpost.com/graphics/investigations/police-shootings-database/" target="_blank" rel="noopener">Fatal Force database</a>, The Washington Post, since January 1, 2015.</p></div>
+   <div><div class="big">100M</div><p>traffic stops studied across the U.S. Researchers found police needed less reason to search Black and Hispanic drivers: "the bar for searching black and Hispanic drivers was lower than that for searching white drivers."</p><p class="note">Pierson et al., <a href="https://www.nature.com/articles/s41562-020-0858-1" target="_blank" rel="noopener">Nature Human Behaviour</a>, 2020. The same team made the data this project uses.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="readings" style="background:var(--panel)">
+ <div class="wrap">
+  <h2 class="qhead">&ldquo;There is a garden in a neighborhood that is likewise torn apart by policing and imprisonment and the dehumanization of people who experience the threat and threads of being locked up, and watched every day.&rdquo;</h2>
+  <p class="qsrc">Alexis Pauline Gumbs, &ldquo;Freedom Seeds: Growing Abolition in Durham, North Carolina,&rdquo; 2008, p. 145. Gumbs is writing about Durham, the same city as my data.</p>
+  <h3>What overpolicing does to a neighborhood</h3>
+  <div class="harms">
+   <div><h4>Searched for nothing</h4><ul>
+    <li>More than 11,000 searches of Black drivers found nothing illegal.</li>
+    <li>Searches of Black and white drivers found something at the same rate, 27%. The extra searches did not catch more crime.</li>
+    <li>At checkpoints, 82% of drivers stopped were Black.</li>
+   </ul></div>
+   <div><h4>One stop can lead to arrest or prison</h4><ul>
+    <li>A stop leads to a search, a search to an arrest, an arrest to a record.</li>
+    <li>That chain feeds the prison industrial complex: &ldquo;the overlapping interests of government and industry that use surveillance, policing, and imprisonment as solutions to economic, social, and political problems&rdquo; (Critical Resistance, quoted in Purnell, <em>Becoming Abolitionists</em>, ch. 4).</li>
+    <li>&ldquo;Concentrated wealth is celebrated, concentrated poverty is criminalized&rdquo; (Purnell, ch. 4).</li>
+   </ul></div>
+  </div>
+  <h2 class="qhead">&ldquo;Abolition, I have learned, is a bigger idea than firing cops and closing prisons; it includes eliminating the reasons people think they need cops and prisons in the first place.&rdquo;</h2>
+  <p class="qsrc">Derecka Purnell, <em>Becoming Abolitionists</em>, 2021, Introduction.</p>
+  <h3>What we can do</h3>
+  <div class="harms">
+   <div><h4>Reduce the reasons for stops</h4><ul>
+    <li>In Durham, Black drivers were 77% of stops for equipment problems and 71% of stops for registration problems.</li>
+    <li>Stops like these could end. Philadelphia banned police stops for some minor traffic violations in March 2022.</li>
+   </ul></div>
+   <div><h4>Provide the right help</h4><ul>
+    <li>Not every 911 call needs to involve the police.</li>
+    <li>Since June 2022, Durham has sent trained, unarmed responders from its Community Safety Department, instead of police, to some 911 calls about mental health crises and minor neighborhood problems.</li>
+   </ul></div>
+   <div><h4>Be conscious of bias when automating</h4><ul>
+    <li>Don't train policing computers on biased stop and arrest records. Hiding race as a variable does not fix this problem, as my experiment shows.</li>
+    <li>Make any tool public so outsiders can test it, the way the Stanford Open Policing Project made this data public.</li>
+    <li>Make reforms that actually work. Durham's 2014 rule changed the forms, but the racial gap in searches grew.</li>
+    <li>&ldquo;The loops of investments in the reform start repetitive cycles and the same number of people get killed.&rdquo; (Purnell, ch. 3).</li>
+   </ul></div>
+   <div><h4>Invest in safety for all</h4><ul>
+    <li>Purnell imagines neighborhoods with free 24-hour childcare, health clinics, and councils where residents solve local problems (Conclusion).</li>
+    <li>Gumbs points to gardens and neighbors caring for each other in Durham.</li>
+    <li>&ldquo;If we can feed and sustain each other, we have less need to call on or depend on the state or the status quo.&rdquo; (Gumbs, p. 150).</li>
+   </ul></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="questions">
+ <div class="wrap">
+  <h2>Questions to take with you</h2>
+  <ul>
+   <li>If a computer learns from police records, is it learning who commits crimes, or who police choose to target?</li>
+   <li>Removing race from the data didn't remove the bias. As programmers, how can we check our data and our models for hidden bias before they are used on real people?</li>
+   <li>Do police reforms actually work? Can liberation really be accomplished by working within the system?</li>
+   <li>How can seemingly objective fields like computer science be shaped by systems of oppression like white supremacy?</li>
+  </ul>
+  <details>
+   <summary>Data, methods, limits</summary>
+   <h4>Data</h4>
+   <ul class="pts">
+    <li>Stanford Open Policing Project, Durham Police Department file: 326,024 real vehicle stops, December 2001 to December 2015. Downloaded from <a href="https://openpolicing.stanford.edu/data/" target="_blank" rel="noopener">openpolicing.stanford.edu/data</a>.</li>
+    <li>Citation: Pierson, E., Simoiu, C., Overgoor, J., et al. (2020). "A large-scale analysis of racial disparities in police stops across the United States." Nature Human Behaviour, 4, 736–745.</li>
+   </ul>
+   <h4>Methods</h4>
+   <ul class="pts">
+    <li>I kept Black and white drivers with a known age, sex and stop reason: 278,260 stops.</li>
+    <li>Trees were trained on 2002 to 2012 and tested on 66,452 stops from 2013 to 2015, with a maximum depth of 4.</li>
+    <li>Python and scikit-learn, random seed 42.</li>
+    <li><sup>*</sup> AI ethics quotes: Adam Lin and Ansaf Salleb-Aouissi, "Ethical &amp; Responsible AI," lecture for COMS W4701 Artificial Intelligence, Columbia University, Fall 2026. "Data is a social mirror" (Moritz Hardt, slide 17); "Simply removing protected attributes is insufficient" (slide 15); COMPAS (slides 18 and 22); explainable AI (slides 27 to 30).</li>
+   </ul>
+   <h4>Limits</h4>
+   <ul class="pts">
+    <li>The data record only stops that happened, not drivers who were never stopped.</li>
+    <li>Police only record what they found in cars they searched, so no one can know what an unsearched car held.</li>
+    <li>Location within Durham is not in the file, so neighborhood could not be tested.</li>
+    <li>The Open Policing Project notes that a few months are mostly missing (January 2008; February, April, July, September, October and December 2009; February and November 2010; May 2013). The model compares rates, not counts, and the before-and-after reform comparison uses complete months only.</li>
+    <li>These are real police decisions, but my program is a simple teaching model, not a tool any police department uses.</li>
+   </ul>
+  </details>
+ </div>
+</section>
+</main>
+
+<footer class="site band"><div class="wrap">Amani's final project for Intro to African American Studies. All traffic stop data is real and comes from the <a href="https://openpolicing.stanford.edu/" target="_blank" rel="noopener">Stanford Open Policing Project</a> (Pierson et al., 2020, Nature Human Behaviour).<br><sup>*</sup> Marked quotes come from my AI ethics class: Adam Lin and Ansaf Salleb-Aouissi, "Ethical &amp; Responsible AI," COMS W4701 Artificial Intelligence, Columbia University, Fall 2026. Slide numbers are in the details section above.</div></footer>
+
+<script>
+{
+const D={"meta":{"source":"Stanford Open Policing Project, Durham Police Department, NC","years_train":"2002-2012","years_test":"2013-2015","n_stops_all_races":326024,"n_used":278260,"n_train":211808,"n_test":66452,"max_depth":4,"flag_count":4426,"flag_rate_overall":6.66},"facts":{"black":{"stops":180845,"search_rate":8.51,"hit_rate":27.33,"searches":15381,"test_search_rate":8.46},"white":{"stops":97415,"search_rate":3.62,"hit_rate":27.17,"searches":3522,"test_search_rate":2.85},"raw_black":{"stops":180851,"search_rate":8.51,"hit_rate":27.32},"raw_white":{"stops":97415,"search_rate":3.62,"hit_rate":27.17},"raw_hispanic":{"stops":38968,"search_rate":6.74,"hit_rate":16.57},"share_black_of_stops":55.47,"by_reason":[{"reason":"Checkpoint","share_black":81.85,"n":3190},{"reason":"Driving While Impaired","share_black":58.04,"n":1182},{"reason":"Investigation","share_black":75.3,"n":19596},{"reason":"Other Motor Vehicle Violation","share_black":73.58,"n":12225},{"reason":"Safe Movement Violation","share_black":64.31,"n":20819},{"reason":"Seat Belt Violation","share_black":68.5,"n":10249},{"reason":"Speed Limit Violation","share_black":53.21,"n":95972},{"reason":"Stop Light/Sign Violation","share_black":63.02,"n":18961},{"reason":"Vehicle Equipment Violation","share_black":76.72,"n":37014},{"reason":"Vehicle Regulatory Violation","share_black":71.08,"n":59052}],"by_year":[{"year":2002,"black":8.86,"white":3.72,"consent_black":3.99,"consent_white":1.9},{"year":2003,"black":6.18,"white":1.88,"consent_black":2.59,"consent_white":0.83},{"year":2004,"black":7.8,"white":3.49,"consent_black":3.3,"consent_white":1.82},{"year":2005,"black":8.33,"white":2.94,"consent_black":3.38,"consent_white":1.69},{"year":2006,"black":9.55,"white":4.09,"consent_black":5.09,"consent_white":2.46},{"year":2007,"black":8.98,"white":4.72,"consent_black":5.49,"consent_white":3.3},{"year":2008,"black":10.04,"white":4.92,"consent_black":5.83,"consent_white":2.79},{"year":2009,"black":8.11,"white":4.87,"consent_black":4.81,"consent_white":2.86},{"year":2010,"black":7.31,"white":3.25,"consent_black":4.23,"consent_white":1.92},{"year":2011,"black":8.83,"white":3.46,"consent_black":5.31,"consent_white":2.23},{"year":2012,"black":8.86,"white":4.57,"consent_black":5.25,"consent_white":2.75},{"year":2013,"black":7.69,"white":3.02,"consent_black":3.99,"consent_white":1.83},{"year":2014,"black":8.39,"white":3.1,"consent_black":3.99,"consent_white":1.73},{"year":2015,"black":9.53,"white":2.37,"consent_black":1.51,"consent_white":0.69}],"consent_policy":{"before":{"black":{"stops":15593,"search_rate":7.92,"consent_rate":4.05,"probable_cause_rate":3.1},"white":{"stops":7433,"search_rate":2.97,"consent_rate":1.9,"probable_cause_rate":0.83},"ratio":2.67},"after":{"black":{"stops":13805,"search_rate":9.53,"consent_rate":1.89,"probable_cause_rate":6.57},"white":{"stops":6475,"search_rate":2.63,"consent_rate":0.85,"probable_cause_rate":1.5},"ratio":3.62}}},"models":[{"id":"copy","name":"Copy the officers","summary":"The computer studies past stops and learns which ones officers chose to search. It can see everything about each stop, including the driver's race.","features":["black","male","age","night","year","stop_checkpoint","stop_driving_while_impaired","stop_investigation","stop_other_motor_vehicle_violation","stop_safe_movement_violation","stop_seat_belt_violation","stop_speed_limit_violation","stop_stop_light_sign_violation","stop_vehicle_equipment_violation","stop_vehicle_regulatory_violation"],"target":"searched","rows":"all","flag_black":9.73,"flag_white":0.17,"ratio":57.24,"share_flagged_black":99.16,"cutoff":0.19059,"tree":[{"leaf":false,"feature":"stop_speed_limit_violation","threshold":0.5,"left":1,"right":14},{"leaf":false,"feature":"male","threshold":0.5,"left":2,"right":7},{"leaf":false,"feature":"stop_driving_while_impaired","threshold":0.5,"left":3,"right":6},{"leaf":false,"feature":"stop_investigation","threshold":0.5,"left":4,"right":5},{"leaf":true,"p":0.03191},{"leaf":true,"p":0.08671},{"leaf":true,"p":0.29437},{"leaf":false,"feature":"age","threshold":31.5,"left":8,"right":11},{"leaf":false,"feature":"black","threshold":0.5,"left":9,"right":10},{"leaf":true,"p":0.10212},{"leaf":true,"p":0.19059},{"leaf":false,"feature":"stop_driving_while_impaired","threshold":0.5,"left":12,"right":13},{"leaf":true,"p":0.07652},{"leaf":true,"p":0.4442},{"leaf":false,"feature":"male","threshold":0.5,"left":15,"right":22},{"leaf":false,"feature":"age","threshold":28.5,"left":16,"right":19},{"leaf":false,"feature":"night","threshold":0.5,"left":17,"right":18},{"leaf":true,"p":0.01241},{"leaf":true,"p":0.02063},{"leaf":false,"feature":"night","threshold":0.5,"left":20,"right":21},{"leaf":true,"p":0.00335},{"leaf":true,"p":0.01309},{"leaf":false,"feature":"black","threshold":0.5,"left":23,"right":26},{"leaf":false,"feature":"age","threshold":23.5,"left":24,"right":25},{"leaf":true,"p":0.03622},{"leaf":true,"p":0.01148},{"leaf":false,"feature":"age","threshold":36.5,"left":27,"right":28},{"leaf":true,"p":0.06634},{"leaf":true,"p":0.02652}],"top_features":[{"feature":"male","importance":0.286},{"feature":"stop_speed_limit_violation","importance":0.282},{"feature":"age","importance":0.225},{"feature":"black","importance":0.096},{"feature":"stop_driving_while_impaired","importance":0.095}]},{"id":"no_race","name":"Remove race","summary":"Same idea, but I hid the driver's race, so the computer can't see it. It can still see age, sex, time of day and why the car was stopped.","features":["male","age","night","year","stop_checkpoint","stop_driving_while_impaired","stop_investigation","stop_other_motor_vehicle_violation","stop_safe_movement_violation","stop_seat_belt_violation","stop_speed_limit_violation","stop_stop_light_sign_violation","stop_vehicle_equipment_violation","stop_vehicle_regulatory_violation"],"target":"searched","rows":"all","flag_black":7.56,"flag_white":4.76,"ratio":1.59,"share_flagged_black":77.02,"cutoff":0.15402,"tree":[{"leaf":false,"feature":"stop_speed_limit_violation","threshold":0.5,"left":1,"right":14},{"leaf":false,"feature":"male","threshold":0.5,"left":2,"right":7},{"leaf":false,"feature":"stop_driving_while_impaired","threshold":0.5,"left":3,"right":6},{"leaf":false,"feature":"stop_investigation","threshold":0.5,"left":4,"right":5},{"leaf":true,"p":0.03191},{"leaf":true,"p":0.08671},{"leaf":true,"p":0.29437},{"leaf":false,"feature":"age","threshold":31.5,"left":8,"right":11},{"leaf":false,"feature":"stop_investigation","threshold":0.5,"left":9,"right":10},{"leaf":true,"p":0.15402},{"leaf":true,"p":0.25685},{"leaf":false,"feature":"stop_driving_while_impaired","threshold":0.5,"left":12,"right":13},{"leaf":true,"p":0.07652},{"leaf":true,"p":0.4442},{"leaf":false,"feature":"male","threshold":0.5,"left":15,"right":22},{"leaf":false,"feature":"age","threshold":28.5,"left":16,"right":19},{"leaf":false,"feature":"night","threshold":0.5,"left":17,"right":18},{"leaf":true,"p":0.01241},{"leaf":true,"p":0.02063},{"leaf":false,"feature":"night","threshold":0.5,"left":20,"right":21},{"leaf":true,"p":0.00335},{"leaf":true,"p":0.01309},{"leaf":false,"feature":"age","threshold":34.5,"left":23,"right":26},{"leaf":false,"feature":"year","threshold":2005.5,"left":24,"right":25},{"leaf":true,"p":0.03361},{"leaf":true,"p":0.05601},{"leaf":false,"feature":"age","threshold":46.5,"left":27,"right":28},{"leaf":true,"p":0.02474},{"leaf":true,"p":0.00995}],"top_features":[{"feature":"male","importance":0.295},{"feature":"stop_speed_limit_violation","importance":0.29},{"feature":"age","importance":0.232},{"feature":"stop_driving_while_impaired","importance":0.098},{"feature":"stop_investigation","importance":0.082}]},{"id":"no_race_no_reason","name":"Remove race and stop reason","summary":"I also hid why the officer pulled the car over, like a broken light or \"investigation.\" Officers have the most choice in these minor stops, so the reason can secretly point to race.","features":["male","age","night","year"],"target":"searched","rows":"all","flag_black":7.35,"flag_white":5.21,"ratio":1.41,"share_flagged_black":74.85,"cutoff":0.15073,"tree":[{"leaf":false,"feature":"male","threshold":0.5,"left":1,"right":16},{"leaf":false,"feature":"night","threshold":0.5,"left":2,"right":9},{"leaf":false,"feature":"age","threshold":28.5,"left":3,"right":6},{"leaf":false,"feature":"age","threshold":26.5,"left":4,"right":5},{"leaf":true,"p":0.03504},{"leaf":true,"p":0.02596},{"leaf":false,"feature":"age","threshold":41.5,"left":7,"right":8},{"leaf":true,"p":0.01975},{"leaf":true,"p":0.00881},{"leaf":false,"feature":"age","threshold":42.5,"left":10,"right":13},{"leaf":false,"feature":"age","threshold":26.5,"left":11,"right":12},{"leaf":true,"p":0.05222},{"leaf":true,"p":0.04169},{"leaf":false,"feature":"age","threshold":49.5,"left":14,"right":15},{"leaf":true,"p":0.03293},{"leaf":true,"p":0.02054},{"leaf":false,"feature":"age","threshold":31.5,"left":17,"right":24},{"leaf":false,"feature":"year","threshold":2005.5,"left":18,"right":21},{"leaf":false,"feature":"age","threshold":25.5,"left":19,"right":20},{"leaf":true,"p":0.12067},{"leaf":true,"p":0.08646},{"leaf":false,"feature":"age","threshold":26.5,"left":22,"right":23},{"leaf":true,"p":0.15073},{"leaf":true,"p":0.12058},{"leaf":false,"feature":"age","threshold":44.5,"left":25,"right":28},{"leaf":false,"feature":"night","threshold":0.5,"left":26,"right":27},{"leaf":true,"p":0.06563},{"leaf":true,"p":0.09869},{"leaf":false,"feature":"night","threshold":0.5,"left":29,"right":30},{"leaf":true,"p":0.03255},{"leaf":true,"p":0.06269}],"top_features":[{"feature":"male","importance":0.472},{"feature":"age","importance":0.449},{"feature":"night","importance":0.048},{"feature":"year","importance":0.03}]},{"id":"hits","name":"Learn from what searches found","summary":"Instead of copying who officers searched, the computer learns which searches actually found drugs, guns or other illegal items. Race is hidden.","features":["male","age","night","year","stop_checkpoint","stop_driving_while_impaired","stop_investigation","stop_other_motor_vehicle_violation","stop_safe_movement_violation","stop_seat_belt_violation","stop_speed_limit_violation","stop_stop_light_sign_violation","stop_vehicle_equipment_violation","stop_vehicle_regulatory_violation"],"target":"found","rows":"searched","flag_black":6.54,"flag_white":6.92,"ratio":0.95,"share_flagged_black":66.61,"cutoff":0.34571,"tree":[{"leaf":false,"feature":"stop_vehicle_regulatory_violation","threshold":0.5,"left":1,"right":16},{"leaf":false,"feature":"year","threshold":2009.5,"left":2,"right":9},{"leaf":false,"feature":"night","threshold":0.5,"left":3,"right":6},{"leaf":false,"feature":"stop_investigation","threshold":0.5,"left":4,"right":5},{"leaf":true,"p":0.2317},{"leaf":true,"p":0.29431},{"leaf":false,"feature":"age","threshold":20.5,"left":7,"right":8},{"leaf":true,"p":0.3524},{"leaf":true,"p":0.28282},{"leaf":false,"feature":"age","threshold":34.5,"left":10,"right":13},{"leaf":false,"feature":"night","threshold":0.5,"left":11,"right":12},{"leaf":true,"p":0.34571},{"leaf":true,"p":0.30328},{"leaf":false,"feature":"age","threshold":46.5,"left":14,"right":15},{"leaf":true,"p":0.2686},{"leaf":true,"p":0.19412},{"leaf":false,"feature":"year","threshold":2009.5,"left":17,"right":22},{"leaf":false,"feature":"year","threshold":2002.5,"left":18,"right":19},{"leaf":true,"p":0.27143},{"leaf":false,"feature":"age","threshold":33.5,"left":20,"right":21},{"leaf":true,"p":0.19744},{"leaf":true,"p":0.15071},{"leaf":false,"feature":"age","threshold":33.5,"left":23,"right":26},{"leaf":false,"feature":"age","threshold":24.5,"left":24,"right":25},{"leaf":true,"p":0.23516},{"leaf":true,"p":0.28916},{"leaf":true,"p":0.22715}],"top_features":[{"feature":"age","importance":0.274},{"feature":"stop_vehicle_regulatory_violation","importance":0.27},{"feature":"year","importance":0.218},{"feature":"night","importance":0.161},{"feature":"stop_investigation","importance":0.077}]}],"reasons":[{"col":"stop_checkpoint","label":"Checkpoint"},{"col":"stop_driving_while_impaired","label":"Driving While Impaired"},{"col":"stop_investigation","label":"Investigation"},{"col":"stop_other_motor_vehicle_violation","label":"Other Motor Vehicle Violation"},{"col":"stop_safe_movement_violation","label":"Safe Movement Violation"},{"col":"stop_seat_belt_violation","label":"Seat Belt Violation"},{"col":"stop_speed_limit_violation","label":"Speed Limit Violation"},{"col":"stop_stop_light_sign_violation","label":"Stop Light/Sign Violation"},{"col":"stop_vehicle_equipment_violation","label":"Vehicle Equipment Violation"},{"col":"stop_vehicle_regulatory_violation","label":"Vehicle Regulatory Violation"}]};
+const M=D.models,F=D.facts,meta=D.meta;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=v=>v.toFixed(1)+'%';
+const short={copy:'Copy the officers',no_race:'Hide race',no_race_no_reason:'Hide race and stop reason',hits:'Learn from what searches found'};
+const vname={copy:'Copies what the officers did',no_race:'Ignores race',no_race_no_reason:'Ignores race and stop reason',hits:'Only learns which searches found illegal items'};
+const vsub={copy:'Learned from who real officers searched. It can see race.',no_race:'Learned from who officers searched, with race deleted.',no_race_no_reason:'Learned from who officers searched, with race and stop reason deleted.',hits:'This one only looks at stops that were already searched, and learns which of those searches actually found illegal items. Race is hidden from it. Its score is the chance a search like this would find something.'};
+const learns={copy:'Who officers searched. Can see race.',no_race:'Who officers searched. Race hidden.',no_race_no_reason:'Who officers searched. Race and stop reason hidden.',hits:'Which searches found illegal items. Race hidden.'};
+const reasonLabel=Object.fromEntries(D.reasons.map(r=>[r.col,r.label]));
+const times=r=>r>=10?Math.round(r)+'x':(r>0.9&&r<1.1)?'About even':r.toFixed(1)+'x';
+
+$('nFlag').textContent=meta.flag_count.toLocaleString()+' stops';
+$('oX').textContent=(F.black.test_search_rate/F.white.test_search_rate).toFixed(1)+'x';
+const bar=(l,v,max,r)=>`<div class="bar${r?' r':''}"><span>${esc(l)}</span><div><i style="width:${(100*v/max).toFixed(1)}%"></i></div><b>${pct(v)}</b></div>`;
+$('sShare').textContent=pct(F.share_black_of_stops);
+const maxR=F.by_reason.filter(r=>r.n>5000).sort((a,b)=>b.share_black-a.share_black)[0];
+$('sMax').textContent=pct(maxR.share_black);
+$('sSB').textContent=pct(F.black.search_rate);$('sSW').textContent=pct(F.white.search_rate);
+$('sHB').textContent=pct(F.black.hit_rate);$('sHW').textContent=pct(F.white.hit_rate);
+$('tbl').innerHTML=M.map(m=>`<tr><td>${esc(short[m.id])}</td><td>${esc(learns[m.id])}</td><td class="n">${pct(m.flag_black)}</td><td class="n">${pct(m.flag_white)}</td><td class="n"><b>${esc(times(m.ratio))}</b></td></tr>`).join('');
+
+const tabs=$('tabs');
+tabs.innerHTML=M.map((m,i)=>`<button role="tab" aria-selected="${i===0}" tabindex="${i===0?0:-1}" data-i="${i}">${esc(short[m.id])}</button>`).join('');
+const btns=[...tabs.querySelectorAll('button')];
+function show(i){const m=M[i];
+ btns.forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1});
+ $('summary').textContent=m.summary;
+ $('fB').textContent=m.flag_black.toFixed(2)+'%';$('fW').textContent=m.flag_white.toFixed(2)+'%';$('fPP').textContent=Math.abs(m.flag_black-m.flag_white).toFixed(2);$('fR').textContent=times(m.ratio);
+ const per=v=>v<1?'fewer than 1':'about '+Math.round(v);
+ $('plain').innerHTML=`For every 100 Black drivers stopped, this computer would search <b>${per(m.flag_black)}</b>. For every 100 white drivers, it would search <b>${per(m.flag_white)}</b>.`;
+ const notes={copy:'Copying them, the computer stretches that to 57 times. When it can only pick a few stops, it gives almost all of them to the group officers searched most.',no_race:'With race hidden, the gap shrinks to 1.6 times, but Black drivers are still picked more often.',no_race_no_reason:'Without race or stop reason, the gap is 1.4 times.',hits:'Learning from what searches actually found, the gap almost disappears. But this version only ever saw cars officers had already chosen to search.'};
+ $('mNote').textContent=notes[m.id];
+ const row=(l,v,o)=>`<div><h4>${l}</h4>${bar('Computer',v,12,true)}${bar('Real officers',o,12)}</div>`;
+ $('cmp').innerHTML=row('Black drivers',m.flag_black,F.black.test_search_rate)+row('White drivers',m.flag_white,F.white.test_search_rate);
+}
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});
+tabs.addEventListener('keydown',e=>{const i=btns.indexOf(document.activeElement);if(i<0)return;let j=null;if(e.key==='ArrowRight')j=(i+1)%btns.length;if(e.key==='ArrowLeft')j=(i-1+btns.length)%btns.length;if(j!==null){e.preventDefault();btns[j].focus();show(j)}});
+show(0);
+
+// policy
+const P=F.consent_policy;
+const seg=(g)=>{const o=Math.max(0,g.search_rate-g.consent_rate-g.probable_cause_rate),max=11;return`<div class="seg" role="img" aria-label="${g.search_rate}% searched: ${g.consent_rate}% consent, ${g.probable_cause_rate}% probable cause"><i class="c" style="width:${100*g.consent_rate/max}%"></i><i class="pc" style="width:${100*g.probable_cause_rate/max}%"></i><i class="o" style="width:${100*o/max}%"></i></div>`};
+$('policy').innerHTML=[['Year before (Oct 2013 to Sep 2014)',P.before],['Year after (Oct 2014 to Sep 2015)',P.after]].map(([t,w])=>`<div><h3>${esc(t)}</h3>${['black','white'].map(r=>`<div class="stack2"><div style="display:flex;justify-content:space-between;font-size:15px"><span>${r==='black'?'Black':'White'} drivers</span><b>${pct(w[r].search_rate)} searched</b></div>${seg(w[r])}</div>`).join('')}</div>`).join('');
+$('pRatio').textContent=P.after.ratio.toFixed(1)+'x';$('pRatio0').textContent=P.before.ratio.toFixed(1)+'x';
+
+// stop tester
+const sel=$('iReason');
+sel.innerHTML=D.reasons.map(r=>`<option value="${esc(r.col)}">${esc(r.label)}</option>`).join('');
+sel.value=D.reasons.find(r=>r.label==='Vehicle Equipment Violation').col;
+const plain=f=>f==='black'?'Driver is Black':f==='male'?'Driver is male':f==='age'?'Age':f==='night'?'Stopped at night':f==='year'?'Year':'Stopped for '+(reasonLabel[f]||f).toLowerCase();
+function walk(t,x){let i=0,path=[];while(!t[i].leaf){const n=t[i],l=x[n.feature]<=n.threshold;path.push({f:n.feature,t:n.threshold,l});i=l?n.left:n.right}return{p:t[i].p,path}}
+const ids=['iRace','iSex','iAge','iNight','iReason'];
+const defaults=Object.fromEntries(ids.map(id=>[id,$(id).value]));
+function stop(){const x={black:+$('iRace').value,male:+$('iSex').value,age:Math.min(90,Math.max(16,+$('iAge').value||16)),night:+$('iNight').value,year:2014};
+ D.reasons.forEach(r=>x[r.col]=sel.value===r.col?1:0);
+ $('verdicts').innerHTML=M.map(m=>{const r=walk(m.tree,x),on=r.p>=m.cutoff-1e-9;
+  const what=m.id==='hits'?'of searches like this found something':'of stops like this were searched';
+  const steps=r.path.map(s=>{const f=s.f,t=Math.floor(s.t);let q,a;
+   if(f==='age'){q=`Is the driver ${t} or younger?`;a=s.l}else if(f==='year'){q=`Was the stop in ${t} or earlier?`;a=s.l}
+   else{q=f==='black'?'Is the driver Black?':f==='male'?'Is the driver male?':f==='night'?'Was the stop at night?':'Was the car stopped for '+esc((reasonLabel[f]||f).toLowerCase())+'?';a=!!x[f]}
+   return`<li>${q} <b>${a?'Yes':'No'}</b></li>`}).join('');
+  const grp=m.id==='hits'?'past searches that answered the same way found something':'past stops that answered the same way were searched';
+  const res=`<p class="vres">Result: ${Math.round(r.p*100)}% of ${grp}. The cutoff is ${Math.round(m.cutoff*100)}%, so this is ${on?'at or above':'below'} the cutoff and the model says <b>${on?'SEARCH':'NO SEARCH'}</b>.</p>`;
+  return`<div class="verdict"><header><span class="vname">${esc(vname[m.id])}<small>${esc(vsub[m.id])}</small></span><span class="vdec ${on?'yes':''}">${on?'Search':'No search'}</span></header><p class="vwhy">${Math.round(r.p*100)}% ${esc(what)}</p><details class="vtree"><summary>See the model's decision tree</summary><p class="vint">The model asks these yes or no questions in order. The answers don't decide on their own. They sort this stop into a group of similar past stops, and that group's rate decides.</p><ol aria-label="Questions the model asked">${steps}</ol>${res}</details></div>`}).join('');
+ try{localStorage.setItem('aas-stop',JSON.stringify(Object.fromEntries(ids.map(id=>[id,$(id).value]))))}catch(e){}
+}
+try{const s=JSON.parse(localStorage.getItem('aas-stop')||'null');if(s)ids.forEach(id=>{if(s[id]!=null)$(id).value=s[id]})}catch(e){}
+$('stop').addEventListener('input',stop);$('stop').addEventListener('change',stop);$('stop').addEventListener('submit',e=>e.preventDefault());
+$('bFlip').addEventListener('click',()=>{$('iRace').value=$('iRace').value==='1'?'0':'1';stop()});
+$('bReset').addEventListener('click',()=>{ids.forEach(id=>$(id).value=defaults[id]);stop()});
+stop();
+}
+</script>
+</body>
+</html>
